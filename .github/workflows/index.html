@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>4x4 Matrix Determinant Calculator (Exact Rule Verification)</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+    h1, h2 { text-align: center; color: #1a365d; margin-bottom: 5px; }
+    p.subtitle { text-align: center; color: #4a5568; margin-top: 0; margin-bottom: 25px; }
+    .container { max-width: 1100px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+    .grid-input { display: grid; grid-template-columns: repeat(4, 75px); gap: 10px; justify-content: center; margin: 20px 0; }
+    .grid-input input { width: 65px; height: 45px; text-align: center; font-size: 1.1rem; border: 2px solid #cbd5e0; border-radius: 8px; font-weight: bold; }
+    .grid-input input:focus { border-color: #3182ce; outline: none; background: #ebf8ff; }
+    .btn-container { text-align: center; margin-bottom: 25px; }
+    button { background: #2b6cb0; color: white; border: none; padding: 12px 28px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+    button:hover { background: #2c5282; }
+    
+    .comparison-container { display: flex; gap: 20px; margin-bottom: 25px; justify-content: center; }
+    .card { flex: 1; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .card-my-rule { background: #ebf8ff; border: 2px solid #3182ce; }
+    .card-std-rule { background: #f0fff4; border: 2px solid #38a169; }
+    .card h3 { margin: 0 0 10px 0; font-size: 1.1rem; color: #2d3748; }
+    .card .val { font-size: 2.2rem; font-weight: bold; }
+    .card-my-rule .val { color: #2b6cb0; }
+    .card-std-rule .val { color: #276749; }
+    .match-status { text-align: center; padding: 12px; font-weight: bold; border-radius: 6px; margin-bottom: 25px; font-size: 1.1rem; }
+    .match-success { background: #c6f6d5; color: #22543d; border: 1px solid #9ae6b4; }
+    .match-fail { background: #fed7d7; color: #742a2a; border: 1px solid #feb2b2; }
+
+    .grid-table { width: 100%; border-collapse: collapse; margin: 15px 0 30px 0; font-family: monospace; font-size: 0.95rem; }
+    .grid-table td { border: 1px solid #e2e8f0; padding: 8px; text-align: center; }
+    .left-ext { background: #fffaf0; }
+    .mid-base { background: #f7fafc; font-weight: bold; }
+    .right-ext { background: #f0fff4; }
+    .divider { border-right: 3px solid #2b6cb0 !important; }
+    .neg-divider { border-right: 3px solid #e53e3e !important; }
+    .grid-title { background: #2d3748; color: white; padding: 10px; border-radius: 6px; margin-top: 20px; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>4×4 Matrix Determinant Calculator</h1>
+  <p class="subtitle">Exact Implementation of Your Excel Method vs Standard Determinant Rule</p>
+  
+  <div class="grid-input" id="matrixInputs">
+    <!-- Row 1 -->
+    <input type="number" value="1"><input type="number" value="4"><input type="number" value="1"><input type="number" value="6">
+    <!-- Row 2 -->
+    <input type="number" value="8"><input type="number" value="1"><input type="number" value="5"><input type="number" value="1">
+    <!-- Row 3 -->
+    <input type="number" value="7"><input type="number" value="7"><input type="number" value="1"><input type="number" value="1">
+    <!-- Row 4 -->
+    <input type="number" value="8"><input type="number" value="1"><input type="number" value="1"><input type="number" value="6">
+  </div>
+
+  <div class="btn-container">
+    <button onclick="calculateDeterminant()">Calculate & Verify Both Methods</button>
+  </div>
+
+  <div id="output"></div>
+</div>
+
+<script>
+function calculateDeterminant() {
+  const inputs = document.querySelectorAll('#matrixInputs input');
+  let A = [];
+  for (let i = 0; i < 4; i++) {
+    A[i] = [];
+    for (let j = 0; j < 4; j++) {
+      A[i][j] = parseFloat(inputs[i * 4 + j].value) || 0;
+    }
+  }
+
+  // Column vectors c1, c2, c3, c4 from matrix A
+  let c1 = [A[0][0], A[1][0], A[2][0], A[3][0]];
+  let c2 = [A[0][1], A[1][1], A[2][1], A[3][1]];
+  let c3 = [A[0][2], A[1][2], A[2][2], A[3][2]];
+  let c4 = [A[0][3], A[1][3], A[2][3], A[3][3]];
+
+  // 1. Grid 1 Base Columns: C1, C2, C3, C4
+  let G1 = buildGridExact([c1, c2, c3, c4]);
+  // 2. Grid 2 Base Columns: C1, C3, C4, C2 (L, M, N, O)
+  let G2 = buildGridExact([c1, c3, c4, c2]);
+  // 3. Grid 3 Base Columns: C1, C4, C2, C3 (S, T, U, V)
+  let G3 = buildGridExact([c1, c4, c2, c3]);
+
+  let res1 = evaluateGrid(G1);
+  let res2 = evaluateGrid(G2);
+  let res3 = evaluateGrid(G3);
+
+  let myRuleAnswer = res1.net + res2.net + res3.net;
+  let standardAnswer = computeStandardDeterminant(A);
+
+  let isMatch = Math.abs(myRuleAnswer - standardAnswer) < 1e-6;
+
+  let html = `
+    <div class="comparison-container">
+      <div class="card card-my-rule">
+        <h3>MY RULE ANSWER</h3>
+        <div class="val">${myRuleAnswer}</div>
+        <small>Grid 1 (${res1.net}) + Grid 2 (${res2.net}) + Grid 3 (${res3.net})</small>
+      </div>
+      <div class="card card-std-rule">
+        <h3>STANDARD DETERMINANT RULE</h3>
+        <div class="val">${standardAnswer}</div>
+        <small>Standard Linear Algebra (MDETERM)</small>
+      </div>
+    </div>
+
+    <div class="match-status ${isMatch ? 'match-success' : 'match-fail'}">
+      ${isMatch ? '✓ PERFECT MATCH: Both methods yield identical results!' : '✕ MISMATCH DETECTED'}
+    </div>
+  `;
+
+  html += renderGridHTML("Grid 1 (Columns 1, 2, 3, 4)", G1, res1);
+  html += renderGridHTML("Grid 2 (Columns 1, 3, 4, 2)", G2, res2);
+  html += renderGridHTML("Grid 3 (Columns 1, 4, 2, 3)", G3, res3);
+
+  document.getElementById('output').innerHTML = html;
+}
+
+// Recreates exact Excel cell reference logic: B10:AG13
+function buildGridExact(cols) {
+  let grid = [];
+  for (let r = 0; r < 4; r++) {
+    // Left 3 columns (B, C, D)
+    let left = [cols[r][1], cols[r][2], cols[r][3]];
+    // Middle 4 columns (E, F, G, H)
+    let mid = [cols[0][r], cols[1][r], cols[2][r], cols[3][r]];
+    // Right 3 columns (I, J, K)
+    let right = [cols[3-r][3], cols[3-r][2], cols[3-r][1]];
+    
+    grid.push(left.concat(mid).concat(right));
+  }
+  return grid;
+}
+
+function evaluateGrid(G) {
+  // Positive Diagonals (+ - + -)
+  let p1 = G[0][3] * G[1][4] * G[2][5] * G[3][6];
+  let p2 = G[0][4] * G[1][5] * G[2][6] * G[3][7];
+  let p3 = G[0][5] * G[1][6] * G[2][7] * G[3][8];
+  let p4 = G[0][6] * G[1][7] * G[2][8] * G[3][9];
+  let posSum = p1 - p2 + p3 - p4;
+
+  // Negative Diagonals (- + - +)
+  let n1 = - (G[0][6] * G[1][5] * G[2][4] * G[3][3]);
+  let n2 = + (G[0][5] * G[1][4] * G[2][3] * G[3][2]);
+  let n3 = - (G[0][4] * G[1][3] * G[2][2] * G[3][1]);
+  let n4 = + (G[0][3] * G[1][2] * G[2][1] * G[3][0]);
+  let negSum = n1 + n2 + n3 + n4;
+
+  return { pos: posSum, neg: negSum, net: posSum - negSum };
+}
+
+function computeStandardDeterminant(m) {
+  let det = 0;
+  for (let j = 0; j < 4; j++) {
+    let sub = [];
+    for (let r = 1; r < 4; r++) {
+      let row = [];
+      for (let c = 0; c < 4; c++) {
+        if (c !== j) row.push(m[r][c]);
+      }
+      sub.push(row);
+    }
+    let subDet = sub[0][0]*(sub[1][1]*sub[2][2] - sub[1][2]*sub[2][1])
+               - sub[0][1]*(sub[1][0]*sub[2][2] - sub[1][2]*sub[2][0])
+               + sub[0][2]*(sub[1][0]*sub[2][1] - sub[1][1]*sub[2][0]);
+    let sign = (j % 2 === 0) ? 1 : -1;
+    det += sign * m[0][j] * subDet;
+  }
+  return Math.round(det);
+}
+
+function renderGridHTML(title, G, res) {
+  let html = `<div class="grid-title">${title}</div>`;
+  html += `<table class="grid-table">`;
+  for (let r = 0; r < 4; r++) {
+    html += `<tr>`;
+    for (let c = 0; c < 10; c++) {
+      let cls = "";
+      if (c < 3) cls = "left-ext";
+      else if (c < 7) cls = "mid-base";
+      else cls = "right-ext";
+      
+      if (c === 2) cls += " divider";
+      if (c === 6) cls += " neg-divider";
+      
+      html += `<td class="${cls}">${G[r][c]}</td>`;
+    }
+    html += `</tr>`;
+  }
+  html += `</table>`;
+  html += `<p><strong>Positive Diagonal Sum:</strong> ${res.pos} | <strong>Negative Diagonal Sum:</strong> ${res.neg} | <strong>Net Grid Result:</strong> ${res.net}</p>`;
+  return html;
+}
+
+window.onload = calculateDeterminant;
+</script>
+
+</body>
+</html>
